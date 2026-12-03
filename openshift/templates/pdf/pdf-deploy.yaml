@@ -13,9 +13,16 @@ objects:
         name: ${NAME}
         app: ${APP_NAME}
         env: ${TAG_NAME}
+      annotations:
+        description: Allow API access to the PDF service.
     spec:
-      description: |
-        Allow the API application to access the PDF micro service.
+      podSelector:
+          matchLabels:
+            role: ${ROLE}
+            app: ${APP_NAME}
+            env: ${TAG_NAME}
+      policyTypes:
+        - Ingress
       ingress:
         - from:
             - podSelector:
@@ -30,11 +37,24 @@ objects:
           ports:
             - protocol: TCP
               port: 5001
+
+  - kind: NetworkPolicy
+    apiVersion: networking.k8s.io/v1
+    metadata:
+      name: ${NAME}-deny-egress
+      labels:
+        name: ${NAME}
+        app: ${APP_NAME}
+        env: ${TAG_NAME}
+    spec:
       podSelector:
         matchLabels:
           role: ${ROLE}
           app: ${APP_NAME}
           env: ${TAG_NAME}
+      policyTypes:
+        - Egress
+      egress: []
 
   - kind: Service
     apiVersion: v1

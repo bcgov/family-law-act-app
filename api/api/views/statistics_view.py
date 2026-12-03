@@ -45,7 +45,9 @@ class StatisticsView(APIView):
 
 
     def post(self, request):
-        
+        if not user_authorized_for_stats(request):
+            return HttpResponseForbidden('Unauthorized User')
+
         html = request.data['html']
 
         try:                        
