@@ -32,8 +32,17 @@ class EFilingRejectionView(generics.GenericAPIView):
 
 
     def get(self, request, application_id, package_id): #Downloads Registry Notice
+        uid = request.user.id
+        application = get_application_for_user(application_id, uid)
+        if not application:
+            return HttpResponseNotFound("No record found")
+        efiling = get_efiling_submission_for_application(application_id, package_id)
+        if not application or not efiling:
+            return HttpResponseNotFound("No record found")
         self.efiling_rejection.generate_header(request)
         pdf_content=self.efiling_rejection.get_registry_notice( package_id )
+        if not pdf_content:
+            return HttpResponse(status=503)
 
         response = HttpResponse(content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="Registry_Notice.pdf"'
