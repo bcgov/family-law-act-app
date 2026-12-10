@@ -1,5 +1,7 @@
 import hashlib
 import logging
+import mimetypes
+import filetype
 from PyPDF2 import PdfFileReader, PdfFileWriter
 from io import BytesIO
 import json
@@ -33,14 +35,28 @@ class EFilingSubmitView(generics.GenericAPIView):
         self.efiling_parsing = EFilingParsing()
         self.efiling_submission = EFilingSubmission(EFilingPackaging())
         self.file_byte_size_limit = 1024 * 1024 * 10  # 10 MBytes
-        self.allowed_extensions = ["pdf", "jpg", "jpeg", "gif", "png"]
+        self.allowed_extensions = settings.EFILING_ALLOWED_FILE_EXTENSIONS
 
+    @staticmethod
+    def _get_extension(file_name):
+        base, separator, extension = file_name.rpartition(".")
+        return extension.lower() if separator and base else ""
     def _file_size_too_large(self, size):
         return size > self.file_byte_size_limit
 
     def _invalid_file_extension(self, file):
-        extension = file.name.split(".")[-1]
-        return extension.lower() not in self.allowed_extensions
+        return self._get_extension(file.name) not in self.allowed_extensions
+    def _valid_file_content(self, file):
+        expected_mime, _ = mimetypes.guess_type(file.name)
+        if expected_mime is None:
+            return False
+        try:
+            file.seek(0)
+            return filetype.guess_mime(file.read(261)) == expected_mime
+        except Exception:
+            return False
+        finally:
+            file.seek(0)
 
     def _get_validation_errors(self, request_files, documents):
 
@@ -66,6 +82,11 @@ class EFilingSubmitView(generics.GenericAPIView):
             return JsonMessageResponse(
                 "The total Files size limit exceeded: 10 MB.", status=400
             )
+        for file in request_files:
+            if not self._valid_file_content(file):
+                return JsonMessageResponse(
+                    "Unsupported file type.", status=400
+                )
 
         return None
 
@@ -170,8 +191,8 @@ class EFilingSubmitView(generics.GenericAPIView):
             files = [incoming_files[index] for index in file_indexes]
 
             # 1 PDF and 2 JPG for example, we need to split into 2 PDFs.
-            pdf_files = [x for x in files if x.name.endswith(".pdf")]
-            image_files = [x for x in files if not x.name.endswith(".pdf")]
+            pdf_files = [x for x in files if x.name.lower().endswith(".pdf")]
+            image_files = [x for x in files if not x.name.lower().endswith(".pdf")]
 
             if ("type" in incoming_document and incoming_document["type"] == "Merge With Form15"):
                 outgoing_documents = self._merge_sch1_with_form15( outgoing_documents, pdf_files, image_files, incoming_document["rotations"] )
