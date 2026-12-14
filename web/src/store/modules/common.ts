@@ -11,6 +11,7 @@ class Common extends VuexModule {
     public userLocation = '';
     public efilingEnabled = false;
     public efilingStreams = [];
+    public allowedUploadMimeTypes: string[] = [];
 
     public locationsInfo = [];
     public userHasStatisticsAccess = false;
@@ -69,6 +70,10 @@ class Common extends VuexModule {
         this.efilingStreams = efilingStreams;
     }
 
+    @Mutation
+    public setAllowedUploadMimeTypes(mimeTypes: string[]): void {
+        this.allowedUploadMimeTypes = mimeTypes;
+    }
     @Mutation
     public setUserHasStatisticsAccess(userHasStatisticsAccess: boolean): void {   
         this.userHasStatisticsAccess = userHasStatisticsAccess

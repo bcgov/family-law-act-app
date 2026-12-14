@@ -67,6 +67,11 @@ MIDDLEWARE = [
 
 SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 SESSION_SAVE_EVERY_REQUEST = True
+SECURE_COOKIES = os.getenv("SECURE_COOKIES", "True").lower() == "true"
+SESSION_COOKIE_SECURE = SECURE_COOKIES
+CSRF_COOKIE_SECURE = SECURE_COOKIES
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
 
 ROOT_URLCONF = "core.urls"
 
@@ -254,6 +259,13 @@ DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 EFILING_ENABLED = os.environ.get("EFILING_ENABLED", "false").lower() == "true"
 EFILING_STREAMS = os.environ.get("EFILING_STREAMS", "")
 EFILING_EARLY_ADOPTER_STREAMS = os.environ.get("EFILING_EARLY_ADOPTER_STREAMS", "")
+EFILING_ALLOWED_FILE_EXTENSIONS = tuple(
+    extension.strip().lower().lstrip(".")
+    for extension in os.getenv(
+        "EFILING_ALLOWED_FILE_EXTENSIONS", "pdf,jpg,jpeg,png"
+    ).split(",")
+    if extension.strip()
+)
 EFILING_APP_NAME = os.environ.get("EFILING_APP_NAME", "Family Law Act App")
 EFILING_COURT_LEVEL = os.environ.get("EFILING_COURT_LEVEL", "P")
 EFILING_COURT_CLASS = os.environ.get("EFILING_COURT_CLASS", "F")  # https://bcgov.github.io/jag-file-submission/#/data?id=court-classification

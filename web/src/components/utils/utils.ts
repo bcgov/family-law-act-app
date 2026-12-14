@@ -28,6 +28,7 @@ export const SessionManager = {
             const userLocation = response.data.location;
             const efilingEnabled = response.data.efiling_enabled;
             const efilingStreams = response.data.efiling_streams? response.data.efiling_streams.split(","): [];
+            store.commit("Common/setAllowedUploadMimeTypes", response.data.efiling_allowed_mime_types || ["application/pdf", "image/jpeg", "image/png"]);
             if (userId) {
                 const universalId = response.data.universal_id;
                 if (!universalId) {

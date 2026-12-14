@@ -58,7 +58,8 @@
                             <span style="font-size:20px; transform:translate(0,-17px);" class="fa fa-plus"></span>                            
                         </label>
                     </div>
-                    <input id="inputfile" type="file" multiple style="display: none;" accept="application/pdf,image/x-png,image/jpeg" @change="handleSelectedFile" onclick="this.value=null;">
+                    <input id="inputfile" type="file" multiple style="display: none;" :accept="supportedUploadAccept" @change="handleSelectedFile" onclick="this.value=null;">
+                    <b-alert class="mt-2 mb-0" variant="danger" :show="!!unsupportedFileError">{{unsupportedFileError}}</b-alert>
                     <p class="text-center m-0 text-info">Drag and Drop the PDF documents or JPG/PNG images here,</p>
                     <p class="text-center m-0 text-info" > or click here to Browse for files</p>
                 </b-card>
@@ -198,6 +199,7 @@
 </template>
 
 <script lang="ts">
+    import { allFilesSupported, getUploadAccept, getUnsupportedUploadMessage } from "@/components/utils/fileUpload";
     import { Component, Vue, Prop } from 'vue-property-decorator';
     import Tooltip from "@/components/survey/Tooltip.vue";
     
@@ -297,6 +299,9 @@
         ];
        
         showTypeOfDocuments = false;
+        get allowedUploadMimeTypes(): string[] { return this.$store.state.Common.allowedUploadMimeTypes; }
+        get supportedUploadAccept(): string { return getUploadAccept(this.allowedUploadMimeTypes); }
+        unsupportedFileError = '';
         submitEnable = true;
         currentPage=0;
 
@@ -333,8 +338,13 @@
             const dt = e.dataTransfer
             const files = dt.files
 
+            this.unsupportedFileError = '';
             if (files && files[0]) 
             {
+                if (!allFilesSupported(files, this.allowedUploadMimeTypes)) {
+                    this.unsupportedFileError = getUnsupportedUploadMessage(this.allowedUploadMimeTypes);
+                    return;
+                }
                 this.supportingFile = files;
                 this.handlePpmSchedule1();
                 this.showTypeOfDocuments= true;
@@ -351,8 +361,13 @@
             event.preventDefault();
             event.stopPropagation();
             
+            this.unsupportedFileError = '';
             if (event.target.files && event.target.files[0]) 
             {
+                if (!allFilesSupported(event.target.files, this.allowedUploadMimeTypes)) {
+                    this.unsupportedFileError = getUnsupportedUploadMessage(this.allowedUploadMimeTypes);
+                    return;
+                }
                 this.supportingFile = event.target.files;
                 this.handlePpmSchedule1();
                 this.showTypeOfDocuments= true;
