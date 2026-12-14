@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 import requests
 import json
 
@@ -65,6 +66,13 @@ def get_efiling_streams(logged_in, request):
         return ""
 
 def build_get_user_object(logged_in, request):
+    allowed_mime_types = dict.fromkeys(
+        mime_type
+        for extension in settings.EFILING_ALLOWED_FILE_EXTENSIONS
+        for mime_type in [mimetypes.guess_type("file." + extension)[0]]
+        if mime_type is not None
+    )
+    
     return {
         "accepted_terms_at": logged_in and request.user.accepted_terms_at or None,
         "user_id": logged_in and request.user.authorization_id or None,
@@ -76,7 +84,8 @@ def build_get_user_object(logged_in, request):
         "universal_id": logged_in and request.user.universal_id,
         "login_uri": get_login_uri(request),
         "logout_uri": get_logout_uri(request),
-        "efiling_streams": get_efiling_streams(logged_in, request)
+        "efiling_streams": get_efiling_streams(logged_in, request),
+        "efiling_allowed_mime_types": list(allowed_mime_types),
     }
 
 
